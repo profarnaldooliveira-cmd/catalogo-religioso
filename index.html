@@ -55,6 +55,22 @@
   .barra .in{max-width:1000px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between}
   .barra small{color:var(--suave);display:block}
   footer{text-align:center;color:var(--suave);font-size:13px;padding:30px 16px}
+  .destaque{margin-top:30px}
+  .destaque .tit{display:flex;align-items:center;gap:10px}
+  .destaque .tit span{background:var(--dourado);color:var(--roxo-esc);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:99px}
+  .carrossel{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px;-webkit-overflow-scrolling:touch}
+  .slide{flex:0 0 min(78%,320px);scroll-snap-align:start;background:#fff;border:1px solid var(--borda);border-radius:18px;overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:inherit;padding:0;box-shadow:0 6px 18px rgba(46,20,88,.08)}
+  .slide img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+  .slide div{padding:12px 14px 16px}
+  .slide b{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--roxo-esc);display:block;line-height:1.1}
+  .slide p{font-size:13.5px;color:var(--suave);margin:6px 0 10px}
+  .slide em{font-style:normal;font-weight:800;font-size:13.5px;color:var(--roxo)}
+  .infocat{display:none;background:#fff;border:1px solid var(--dourado);border-radius:16px;padding:18px;margin-top:12px}
+  .infocat.on{display:block}
+  .infocat h3{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--roxo-esc);margin-bottom:6px}
+  .infocat p{font-size:14.5px;color:var(--suave)}
+  .infocat ol{margin:12px 0 14px 20px;font-size:14.5px;line-height:1.55}
+  .infocat ol b{color:var(--roxo)}
 </style>
 </head>
 <body>
@@ -68,10 +84,28 @@
 <div class="wrap">
   <div class="como"><span><b>1.</b> Toque em "Quero orçamento"</span><span><b>2.</b> Escolha quantas peças quiser</span><span><b>3.</b> Envie pelo WhatsApp</span></div>
 
+  <section class="destaque" id="destaque">
+    <h2 class="tit">Destaque do mês <span>Novidade</span></h2>
+    <p class="sub">Presentes personalizados com a foto da sua família. Toque para saber como funciona.</p>
+    <div class="carrossel" id="carrossel"></div>
+  </section>
+
   <h2 id="catalogo">Catálogo</h2>
   <p class="sub">Tamanho, cor e acabamento são combinados no atendimento.</p>
   <input class="busca" id="busca" type="search" placeholder="Buscar: Aparecida, São José, terço…">
   <nav class="filtros" id="filtros"></nav>
+  <div class="infocat" id="infoFamilia">
+    <h3>Retratos personalizados da sua família</h3>
+    <p>Transformamos uma foto sua em uma peça impressa em 3D para decorar a casa ou presentear: casamento, aniversário, Dia das Mães, batizado, Natal e outras datas especiais.</p>
+    <ol>
+      <li><b>Escolha o modelo:</b> Line Art (desenho em traço, sem rostos) ou Halftone (a foto em linhas, com rostos).</li>
+      <li><b>Envie a foto pelo WhatsApp:</b> de preferência nítida, bem iluminada, com todas as pessoas de frente e de corpo visível até a cintura.</li>
+      <li><b>Mande a mensagem da base</b>, se quiser: nomes, uma data ou uma frase (ex.: "Família Oliveira – 2026").</li>
+      <li><b>Aprove a prévia:</b> antes de imprimir, enviamos o desenho para você conferir e pedir ajustes.</li>
+      <li><b>Receba a peça</b> pronta, no prazo combinado.</li>
+    </ol>
+    <a class="zap" id="zapFamilia" href="#" target="_blank" rel="noopener">Enviar minha foto pelo WhatsApp</a>
+  </div>
   <section class="grade" id="grade"></section>
 
   <h2 id="personalizado">Projeto personalizado</h2>
@@ -184,6 +218,25 @@ document.addEventListener("click",e=>{
 $("busca").addEventListener("input",e=>{termo=e.target.value;grade()});
 document.querySelectorAll(".perso input,.perso select,.perso textarea").forEach(el=>el.addEventListener("input",perso));
 filtros(); grade(); ocasioes();
+
+const DESTAQUES = [
+  {cod:"FA01", txt:"Sua foto vira um desenho em traço, delicado e moderno, com nome ou frase na base."},
+  {cod:"FA02", txt:"A sua foto reproduzida em linhas, com rostos e detalhes. Um presente que emociona."}
+];
+function destaques(){
+  $("carrossel").innerHTML = DESTAQUES.map(d=>{const p=PECAS.find(x=>x.cod===d.cod); if(!p) return "";
+    return `<button class="slide" data-dest="${p.cat}">${FOTOS[p.cod]?`<img src="${FOTOS[p.cod]}" alt="${esc(p.nome)}">`:""}<div><b>${esc(p.nome.split(" – ")[0])}</b><p>${esc(d.txt)}</p><em>Ver como funciona →</em></div></button>`}).join("");
+  const msg="Olá! Quero um retrato personalizado (Line Art ou Halftone). Vou enviar a foto da família e a mensagem para a base:";
+  $("zapFamilia").href=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+}
+function info(){ $("infoFamilia").classList.toggle("on", filtro==="Família"); }
+document.addEventListener("click",e=>{
+  const d=e.target.closest("[data-dest]"); if(!d) return;
+  filtro=d.dataset.dest; termo=""; $("busca").value=""; filtros(); grade(); info();
+  document.getElementById("catalogo").scrollIntoView({behavior:"smooth"});
+});
+document.addEventListener("click",e=>{ if(e.target.closest("[data-c]")) info(); });
+destaques();
 </script>
 </body>
 </html>
