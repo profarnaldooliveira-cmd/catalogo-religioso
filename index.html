@@ -88,6 +88,25 @@
   .kit .linha{display:flex;gap:8px}
   .kit .linha label{flex:1;font-size:12px;font-weight:700;color:var(--suave);display:flex;flex-direction:column;gap:4px}
   .kit .linha input,.kit .linha select{padding:8px;border:1px solid var(--borda);border-radius:10px;font:14px 'Nunito Sans';background:#fff}
+  .modal{position:fixed;inset:0;background:rgba(20,10,40,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .modal.on{display:flex}
+  .mbox{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:0 0 18px}
+  @media(min-width:700px){.modal{align-items:center}.mbox{border-radius:20px}}
+  .mbox img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+  .mbox .mi{padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+  .mbox h3{font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--roxo-esc);line-height:1.1}
+  .mbox .dica{font-size:13px;color:var(--suave)}
+  .opt b{display:block;font-size:13px;color:var(--suave);margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{border:1px solid var(--borda);background:var(--creme);border-radius:10px;padding:9px 12px;font:700 14px 'Nunito Sans';cursor:pointer;color:var(--texto)}
+  .chips button.ativo{border-color:var(--roxo);background:var(--roxo);color:#fff}
+  .chips button small{display:block;font-weight:600;font-size:11px;opacity:.8}
+  .mbox input[type=text]{width:100%;padding:10px;border:1px solid var(--borda);border-radius:10px;font:15px 'Nunito Sans'}
+  .macoes{display:flex;gap:10px}
+  .macoes button{flex:1;border-radius:12px;padding:13px;font:800 15px 'Nunito Sans';cursor:pointer;border:1px solid var(--roxo)}
+  .macoes .sec{background:#fff;color:var(--roxo)}
+  .macoes .pri{background:var(--roxo);color:#fff}
+  .card .opc{font-size:12px;color:var(--roxo);font-weight:700}
 </style>
 </head>
 <body>
@@ -99,7 +118,7 @@
 </header>
 
 <div class="wrap">
-  <div class="como"><span><b>1.</b> Toque em "Quero orçamento"</span><span><b>2.</b> Escolha quantas peças quiser</span><span><b>3.</b> Envie pelo WhatsApp</span></div>
+  <div class="como"><span><b>1.</b> Toque em "Ver opções" e monte a sua peça</span><span><b>2.</b> Escolha quantas peças quiser</span><span><b>3.</b> Envie pelo WhatsApp</span></div>
 
   <section class="destaque" id="destaque">
     <h2 class="tit">Destaque do mês <span>Novidade</span></h2>
@@ -152,6 +171,16 @@
 
 <footer>Imagens ilustrativas: a peça final pode variar em cor, tamanho e acabamento.<br>WhatsApp: (91) 98978-6259</footer>
 
+<div class="modal" id="modal"><div class="mbox">
+  <div id="mfoto"></div>
+  <div class="mi">
+    <h3 id="mnome"></h3>
+    <p class="dica">Escolha como você quer a sua peça. A foto mostra a versão mais completa.</p>
+    <div id="mopts"></div>
+    <div class="opt" id="mtexto"><b>Nome, data ou frase</b><input type="text" id="mtx" placeholder="Ex.: Miguel – 12/04/2027"></div>
+    <div class="macoes"><button class="sec" id="mfechar">Voltar</button><button class="pri" id="madd">Adicionar ao pedido</button></div>
+  </div>
+</div></div>
 <div class="barra"><div class="in">
   <div><strong id="qtd">Nenhuma peça escolhida</strong><small>Toque nas peças para pedir orçamento</small></div>
   <a id="zap" class="zap off" href="#" target="_blank" rel="noopener">Pedir orçamento</a>
@@ -181,7 +210,7 @@ const PECAS = [];
 for (const [k,arr] of Object.entries(LISTA)) arr.forEach((nome,i)=>PECAS.push({cod:k+String(i+1).padStart(2,"0"), nome, cat:CATS[k]}));
 
 const ICONE = `<svg width="58" height="58" viewBox="0 0 64 64" fill="none" stroke="#c9a24a" stroke-width="2.5" stroke-linecap="round"><circle cx="32" cy="22" r="13" opacity=".35"/><path d="M32 8v48M20 22h24"/></svg>`;
-const escolhidas = new Set();
+const escolhidas = new Map();
 let filtro = "Todas", termo = "";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -196,7 +225,7 @@ function grade(){
     const sel = escolhidas.has(p.cod);
     return `<article class="card ${sel?'sel':''}">
       <div class="foto">${FOTOS[p.cod]?`<img src="${FOTOS[p.cod]}" alt="${esc(p.nome)}" loading="lazy"><span class="ilus">Imagem ilustrativa</span>`:ICONE}<span class="cod">${p.cod}</span></div>
-      <div class="info"><h3>${esc(p.nome)}</h3><button class="btn" data-q="${p.cod}">${sel?"✓ Na lista":"Quero orçamento"}</button></div>
+      <div class="info"><h3>${esc(p.nome)}</h3>${sel?`<span class="opc">${esc(resumo(escolhidas.get(p.cod)))}</span>`:""}<button class="btn" data-q="${p.cod}">${sel?"✓ No pedido (tocar p/ tirar)":"Ver opções"}</button></div>
     </article>`}).join("") : `<p class="vazio">Nada encontrado. Que tal pedir um projeto personalizado?</p>`;
   barra();
 }
@@ -204,7 +233,7 @@ function barra(){
   const n = escolhidas.size, z = $("zap");
   $("qtd").textContent = n ? `${n} peça${n>1?"s":""} na lista` : "Nenhuma peça escolhida";
   if(!n){z.classList.add("off");z.href="#";return}
-  const linhas = PECAS.filter(p=>escolhidas.has(p.cod)).map(p=>`• ${p.cod} – ${p.nome}`);
+  const linhas = PECAS.filter(p=>escolhidas.has(p.cod)).map(p=>`• ${p.cod} – ${p.nome}\n   ${resumo(escolhidas.get(p.cod))}`);
   const msg = `Olá! Vi o catálogo Fé, Família & Lembranças e quero um orçamento destas peças:\n${linhas.join("\n")}\n\nPode me passar tamanhos, cores e valores?`;
   z.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
   z.classList.remove("off");
@@ -235,7 +264,7 @@ function perso(){
 
 document.addEventListener("click",e=>{
   const f=e.target.closest("[data-c]"); if(f){filtro=f.dataset.c;filtros();grade();return}
-  const q=e.target.closest("[data-q]"); if(q){escolhidas.has(q.dataset.q)?escolhidas.delete(q.dataset.q):escolhidas.add(q.dataset.q);grade();return}
+  const q=e.target.closest("[data-q]"); if(q){ if(escolhidas.has(q.dataset.q)){escolhidas.delete(q.dataset.q);grade();} else abrirOpcoes(q.dataset.q); return}
   const o=e.target.closest("[data-o]"); if(o){ocasiao=o.dataset.o;ocasioes();perso();}
 });
 $("busca").addEventListener("input",e=>{termo=e.target.value;grade()});
@@ -320,6 +349,39 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{ const el=e.target.closest("[data-kq],[data-kd]"); if(el){kitLink(el.dataset.kq||el.dataset.kd)} });
 kits();
+
+const LOTE = ["LB","MC","IN"];
+function opcoesDe(cod){
+  const k=cod.slice(0,2), lote=LOTE.includes(k), familia=k==="FA";
+  const o=[];
+  o.push({id:"acab", nome:"Acabamento", vals:[["Pintado à mão","cores e detalhes"],["Uma cor","filamento liso"]]});
+  if(familia) o.push({id:"pers", nome:"Personalização", vals:[["Com nome ou frase na base",""],["Só a foto",""]]});
+  else o.push({id:"pers", nome:"Personalização", vals:[["Com nome ou data","gravado na peça"],["Sem nome",""]]});
+  if(lote) o.push({id:"tam", nome:"Quantidade", vals:[["50 unidades","mais pedido"],["100 unidades",""],["20 unidades",""],["10 unidades",""]]});
+  else o.push({id:"tam", nome:"Tamanho", vals:[["Grande","~20 cm"],["Médio","~15 cm"],["Pequeno","~10 cm"]]});
+  return o;
+}
+let atual=null, escolha={};
+function abrirOpcoes(cod){
+  const p=PECAS.find(x=>x.cod===cod); atual=p; escolha={};
+  const ops=opcoesDe(cod); ops.forEach(o=>escolha[o.id]=o.vals[0][0]);
+  $("mfoto").innerHTML=FOTOS[cod]?`<img src="${FOTOS[cod]}" alt="">`:"";
+  $("mnome").textContent=p.nome; $("mtx").value="";
+  desenharOpcoes(ops); $("modal").classList.add("on");
+}
+function desenharOpcoes(ops){
+  $("mopts").innerHTML=ops.map(o=>`<div class="opt"><b>${o.nome}</b><div class="chips">${o.vals.map(([v,sub])=>`<button data-op="${o.id}" data-v="${esc(v)}" class="${escolha[o.id]===v?'ativo':''}">${esc(v)}${sub?`<small>${esc(sub)}</small>`:""}</button>`).join("")}</div></div>`).join("");
+  $("mtexto").style.display = /^(Com nome)/.test(escolha.pers)?"block":"none";
+  $("mopts").dataset.cod=atual.cod;
+}
+function resumo(o){ if(!o) return ""; return [o.acab,o.pers+(o.texto?`: "${o.texto}"`:""),o.tam].filter(Boolean).join(" · "); }
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-op]");
+  if(c){ escolha[c.dataset.op]=c.dataset.v; desenharOpcoes(opcoesDe(atual.cod)); return; }
+  if(e.target.id==="mfechar"||e.target.id==="modal"){ $("modal").classList.remove("on"); return; }
+  if(e.target.id==="madd"){ const o={...escolha}; const t=$("mtx").value.trim(); if(t && /^Com nome/.test(o.pers)) o.texto=t;
+    escolhidas.set(atual.cod,o); $("modal").classList.remove("on"); grade(); return; }
+});
 </script>
 </body>
 </html>
