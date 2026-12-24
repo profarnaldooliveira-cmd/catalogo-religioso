@@ -71,6 +71,23 @@
   .infocat p{font-size:14.5px;color:var(--suave)}
   .infocat ol{margin:12px 0 14px 20px;font-size:14.5px;line-height:1.55}
   .infocat ol b{color:var(--roxo)}
+  .kits{margin-top:30px}
+  .kitgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:12px}
+  .kit{background:#fff;border:1px solid var(--borda);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(46,20,88,.06)}
+  .mosaico{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:3px;aspect-ratio:3/2;background:var(--borda)}
+  .mosaico img{width:100%;height:100%;object-fit:cover;display:block}
+  .mosaico img:first-child{grid-row:1/3}
+  .kit .corpo{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .kit h3{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--roxo-esc);line-height:1.1}
+  .kit .oc{font-size:13px;color:var(--suave)}
+  .kit ul{font-size:13.5px;margin-left:18px;line-height:1.5}
+  .niveis{display:flex;gap:6px}
+  .niveis button{flex:1;border:1px solid var(--borda);background:var(--creme);border-radius:10px;padding:8px 4px;font:700 13px 'Nunito Sans';cursor:pointer;color:var(--texto)}
+  .niveis button.ativo{background:var(--roxo);border-color:var(--roxo);color:#fff}
+  .kit .desc{font-size:13px;color:var(--suave);min-height:36px}
+  .kit .linha{display:flex;gap:8px}
+  .kit .linha label{flex:1;font-size:12px;font-weight:700;color:var(--suave);display:flex;flex-direction:column;gap:4px}
+  .kit .linha input,.kit .linha select{padding:8px;border:1px solid var(--borda);border-radius:10px;font:14px 'Nunito Sans';background:#fff}
 </style>
 </head>
 <body>
@@ -78,7 +95,7 @@
   <span class="selo">Impressão 3D sob encomenda</span>
   <h1>Fé, Família &amp; Lembranças</h1>
   <p>Presentes e lembrancinhas personalizadas em impressão 3D: imagens sacras, terços, retratos de família e peças para o seu evento. Escolha o que gostou e peça seu orçamento pelo WhatsApp.</p>
-  <div class="atalhos"><a href="#catalogo">Ver catálogo</a><a class="ouro" href="#personalizado">Criar algo personalizado</a></div>
+  <div class="atalhos"><a href="#catalogo">Ver catálogo</a><a href="#kits">Ver kits</a><a class="ouro" href="#personalizado">Criar algo personalizado</a></div>
 </header>
 
 <div class="wrap">
@@ -88,6 +105,12 @@
     <h2 class="tit">Destaque do mês <span>Novidade</span></h2>
     <p class="sub">Presentes personalizados com a foto da sua família. Toque para saber como funciona.</p>
     <div class="carrossel" id="carrossel"></div>
+  </section>
+
+  <section class="kits" id="kits">
+    <h2>Kits para a sua ocasião</h2>
+    <p class="sub">Peças combinadas para presentear ou para lembrancinhas, com nome, data e o tema da sua festa.</p>
+    <div class="kitgrid" id="kitgrid"></div>
   </section>
 
   <h2 id="catalogo">Catálogo</h2>
@@ -238,6 +261,65 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("click",e=>{ if(e.target.closest("[data-c]")) info(); });
 destaques();
+
+const NIVEIS = {
+  "Essencial":"Só as lembrancinhas, personalizadas com nome e data.",
+  "Completo":"Lembrancinhas + a peça de destaque do kit.",
+  "Especial":"Kit Completo com pintura à mão e embalagem para presente."
+};
+const NIVEIS_PRESENTE = {
+  "Essencial":"A peça principal, em uma cor.",
+  "Completo":"Todas as peças do kit, em uma cor.",
+  "Especial":"Todas as peças, com pintura à mão e embalagem para presente."
+};
+const KITS = [
+  {id:"batizado", nome:"Kit Batizado", oc:"Batizado e chá de bebê", lote:true, fotos:["LB33","LB35","SA13"],
+   itens:["Lembrancinha: chaveiro concha do Batismo com nome e data (LB33)","Destaque: mini oratório Anjo da Guarda para os padrinhos (LB35)","Opcional: anjinho em oração para os pais (SA13)"]},
+  {id:"eucaristia", nome:"Kit Primeira Eucaristia e Crisma", oc:"Primeira Eucaristia e Crisma", lote:true, fotos:["LB42","LB41","LB40"],
+   itens:["Lembrancinha: marcador Pão da Vida ou ímã Minha Primeira Comunhão (LB42 / LB43)","Destaque: porta-foto da Crisma ou cruz de Primeira Comunhão (LB41 / LB48)","Opcional: porta-terço Sete Dons (LB40)"]},
+  {id:"casamento", nome:"Kit Casamento", oc:"Casamento e bodas", lote:true, fotos:["LB37","LB36","FA01"],
+   itens:["Lembrancinha: chaveiro alianças com as iniciais do casal (LB36)","Destaque: bandejinha porta-alianças para a cerimônia (LB37)","Opcional: retrato Line Art do casal (FA01)"]},
+  {id:"oratorio", nome:"Kit Oratório da Casa", oc:"Casa nova, presente de fé", lote:false, fotos:["NS02","LB01","LB52"],
+   itens:["Nossa Senhora Aparecida – geométrica (NS02)","Porta-terço Nossa Senhora Aparecida (LB01)","Placa – O caminho, a verdade e a vida (LB52)"]},
+  {id:"natal", nome:"Kit Natal", oc:"Natal em família", lote:false, fotos:["SF05","FC02","FC03"],
+   itens:["Presépio minimalista (SF05)","Estrela de Belém (FC02)","Bola de Natal com presépio (FC03)"]}
+];
+const kitNivel = {};
+function kits(){
+  $("kitgrid").innerHTML = KITS.map(k=>{
+    kitNivel[k.id] = kitNivel[k.id] || "Completo";
+    const N = k.lote ? NIVEIS : NIVEIS_PRESENTE;
+    return `<article class="kit" data-kit="${k.id}">
+      <div class="mosaico">${k.fotos.map(c=>FOTOS[c]?`<img src="${FOTOS[c]}" alt="">`:"").join("")}</div>
+      <div class="corpo">
+        <h3>${esc(k.nome)}</h3><span class="oc">${esc(k.oc)}</span>
+        <ul>${k.itens.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
+        <div class="niveis">${Object.keys(N).map(n=>`<button data-nivel="${n}" data-k="${k.id}" class="${kitNivel[k.id]===n?'ativo':''}">${n}</button>`).join("")}</div>
+        <p class="desc">${esc(N[kitNivel[k.id]])}</p>
+        <div class="linha">
+          <label>${k.lote?"Lembrancinhas":"Quantidade de kits"}<select data-kq="${k.id}">${(k.lote?["20","50","100","Outra"]:["1","2","3","Outra"]).map(o=>`<option>${o}</option>`).join("")}</select></label>
+          <label>Data do evento<input type="date" data-kd="${k.id}"></label>
+        </div>
+        <a class="zap" data-zk="${k.id}" href="#" target="_blank" rel="noopener">Quero esse kit</a>
+      </div></article>`}).join("");
+  KITS.forEach(k=>kitLink(k.id));
+}
+function kitLink(id){
+  const k=KITS.find(x=>x.id===id), card=document.querySelector(`[data-kit="${id}"]`);
+  const q=card.querySelector("[data-kq]").value, d=card.querySelector("[data-kd]").value;
+  const data=d?d.split("-").reverse().join("/"):"a definir";
+  const msg=`Olá! Vi o catálogo Fé, Família & Lembranças e quero o *${k.nome}* – versão ${kitNivel[id]}.\n${k.lote?"Lembrancinhas":"Quantidade de kits"}: ${q}\nData do evento: ${data}\n\nPode me passar o orçamento?`;
+  card.querySelector("[data-zk]").href=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-nivel]"); if(!b) return;
+  const id=b.dataset.k; kitNivel[id]=b.dataset.nivel; const k=KITS.find(x=>x.id===id); const N=k.lote?NIVEIS:NIVEIS_PRESENTE;
+  const card=document.querySelector(`[data-kit="${id}"]`);
+  card.querySelectorAll("[data-nivel]").forEach(x=>x.classList.toggle("ativo",x===b));
+  card.querySelector(".desc").textContent=N[kitNivel[id]]; kitLink(id);
+});
+document.addEventListener("change",e=>{ const el=e.target.closest("[data-kq],[data-kd]"); if(el){kitLink(el.dataset.kq||el.dataset.kd)} });
+kits();
 </script>
 </body>
 </html>
